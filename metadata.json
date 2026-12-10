@@ -1,0 +1,6 @@
+{
+  "name": "RDV Pro",
+  "description": "RDV Pro — Gestion intelligente de rendez-vous clients et professionnels avec secrétaire IA.",
+  "requestFramePermissions": ["microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

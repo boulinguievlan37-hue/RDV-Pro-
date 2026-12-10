@@ -1,0 +1,23 @@
+<svg width="512" height="512" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <mask id="rdvpro-cal-cut">
+      <rect x="0" y="0" width="64" height="64" fill="white" />
+      <circle cx="46.5" cy="45.5" r="13" fill="black" />
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#ffffff" />
+  <g mask="url(#rdvpro-cal-cut)">
+    <rect x="20" y="7.5" width="5.2" height="10.5" rx="2.6" fill="#267213" />
+    <rect x="36.8" y="7.5" width="5.2" height="10.5" rx="2.6" fill="#267213" />
+    <rect x="9" y="12.5" width="44" height="40" rx="8.5" stroke="#267213" stroke-width="4.2" stroke-linejoin="round" />
+    <path d="M10.5 23.5H51.5" stroke="#267213" stroke-width="3.8" stroke-linecap="round" />
+    <rect x="17" y="29" width="6.5" height="6" rx="1.6" fill="#7be328" />
+    <rect x="27.5" y="29" width="6.5" height="6" rx="1.6" fill="#7be328" />
+    <rect x="38" y="29" width="6.5" height="6" rx="1.6" fill="#7be328" />
+    <rect x="17" y="38.5" width="6.5" height="6" rx="1.6" fill="#7be328" />
+    <rect x="27.5" y="38.5" width="6.5" height="6" rx="1.6" fill="#7be328" />
+    <rect x="38" y="38.5" width="6.5" height="6" rx="1.6" fill="#7be328" />
+  </g>
+  <circle cx="46.5" cy="45.5" r="10.5" fill="#7be328" />
+  <path d="M45.2 39.8L46.3 46.1L50.8 48.7" stroke="#141814" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

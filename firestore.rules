@@ -1,0 +1,686 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'boulinguievlan37@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidImageUrl(val) {
+      return val is string &&
+        val.size() >= 1 &&
+        val.size() <= 70000 &&
+        (
+          val.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$') ||
+          val.matches('^https://[^ ]+$')
+        );
+    }
+
+    function isValidCompany(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'sector', 'city', 'address', 'publicPhone', 'contactEmail',
+        'latitude', 'longitude', 'openingDays', 'openingTime', 'closingTime',
+        'averageDuration', 'rating', 'reviewCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'name', 'sector', 'city', 'locality', 'country', 'address', 'publicPhone', 'contactEmail',
+        'latitude', 'longitude', 'openingDays', 'openingTime', 'closingTime',
+        'averageDuration', 'rating', 'reviewCount', 'logoUrl', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      isValidString(data.name, 2, 120) &&
+      isValidString(data.sector, 2, 80) &&
+      isValidString(data.city, 2, 80) &&
+      (!('locality' in data) || data.locality == null || isValidString(data.locality, 2, 80)) &&
+      (!('country' in data) || data.country == null || isValidString(data.country, 2, 80)) &&
+      isValidString(data.address, 3, 200) &&
+      isValidString(data.publicPhone, 4, 40) &&
+      isValidString(data.contactEmail, 3, 120) &&
+      data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+      data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+      data.openingDays is list && data.openingDays.size() >= 0 && data.openingDays.size() <= 7 &&
+      (data.openingDays.size() == 0 || data.openingDays[0] is string) &&
+      data.openingDays.hasOnly(['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']) &&
+      isValidString(data.openingTime, 5, 5) &&
+      isValidString(data.closingTime, 5, 5) &&
+      data.averageDuration is number && data.averageDuration >= 15 && data.averageDuration <= 240 &&
+      data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+      data.reviewCount is number && data.reviewCount >= 0 &&
+      (!('logoUrl' in data) || data.logoUrl == null || isValidImageUrl(data.logoUrl)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidServiceItem(data) {
+      return data.keys().hasAll([
+        'companyId', 'ownerId', 'title', 'category', 'durationMinutes',
+        'priceAmount', 'currency', 'active', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'companyId', 'ownerId', 'title', 'category', 'durationMinutes',
+        'priceAmount', 'currency', 'active', 'createdAt'
+      ]) &&
+      isValidId(data.companyId) &&
+      isValidId(data.ownerId) &&
+      isValidString(data.title, 2, 100) &&
+      isValidString(data.category, 2, 60) &&
+      data.durationMinutes is number && data.durationMinutes >= 15 && data.durationMinutes <= 240 &&
+      data.priceAmount is number && data.priceAmount >= 0 &&
+      isValidString(data.currency, 3, 6) &&
+      data.active is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidStaffMember(data) {
+      return data.keys().hasAll([
+        'companyId', 'ownerId', 'displayName', 'roleTitle', 'specialty', 'active', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'companyId', 'ownerId', 'displayName', 'roleTitle', 'specialty', 'active', 'createdAt'
+      ]) &&
+      isValidId(data.companyId) &&
+      isValidId(data.ownerId) &&
+      isValidString(data.displayName, 2, 100) &&
+      isValidString(data.roleTitle, 2, 80) &&
+      isValidString(data.specialty, 2, 100) &&
+      data.active is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidTimeSlot(data) {
+      return data.keys().hasAll([
+        'companyId', 'ownerId', 'date', 'startTime', 'endTime', 'label', 'active', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'companyId', 'ownerId', 'date', 'startTime', 'endTime', 'label', 'active', 'createdAt'
+      ]) &&
+      isValidId(data.companyId) &&
+      isValidId(data.ownerId) &&
+      isValidString(data.date, 10, 10) &&
+      isValidString(data.startTime, 5, 5) &&
+      isValidString(data.endTime, 5, 5) &&
+      isValidString(data.label, 1, 80) &&
+      data.active is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidCompanySettings(data) {
+      return data.keys().hasAll([
+        'companyId', 'ownerId', 'reminder24h', 'reminder2h', 'followUpMessage',
+        'calendarSyncStatus', 'aiEnabled', 'bufferMinutes', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'companyId', 'ownerId', 'reminder24h', 'reminder2h', 'reminder30m', 'followUpMessage',
+        'calendarSyncStatus', 'aiEnabled', 'aiInstructions', 'bufferMinutes', 'updatedAt'
+      ]) &&
+      isValidId(data.companyId) &&
+      isValidId(data.ownerId) &&
+      data.reminder24h is bool &&
+      data.reminder2h is bool &&
+      (!('reminder30m' in data) || data.reminder30m is bool) &&
+      data.followUpMessage is bool &&
+      data.calendarSyncStatus in ['not_connected', 'connected', 'error'] &&
+      data.aiEnabled is bool &&
+      (!('aiInstructions' in data) || data.aiInstructions == null || isValidString(data.aiInstructions, 0, 1200)) &&
+      data.bufferMinutes is number && data.bufferMinutes >= 0 && data.bufferMinutes <= 60 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidEmailTemplate(data) {
+      return data.keys().hasAll([
+        'companyId', 'ownerId', 'name', 'eventType', 'subject',
+        'body', 'active', 'isDefault', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'companyId', 'ownerId', 'name', 'eventType', 'subject',
+        'body', 'active', 'isDefault', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.companyId) &&
+      isValidId(data.ownerId) &&
+      isValidString(data.name, 2, 80) &&
+      data.eventType in ['confirmation', 'reminder', 'cancellation'] &&
+      isValidString(data.subject, 3, 160) &&
+      isValidString(data.body, 10, 2000) &&
+      data.active is bool &&
+      data.isDefault is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserPublic(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'profession', 'city', 'updatedAt']) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'profession', 'city', 'country', 'photoUrl',
+        'accountType', 'onboardingCompleted', 'activeCompanyId', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      isValidString(data.displayName, 1, 100) &&
+      isValidString(data.profession, 1, 80) &&
+      isValidString(data.city, 1, 80) &&
+      (!('country' in data) || data.country == null || isValidString(data.country, 0, 80)) &&
+      (!('photoUrl' in data) || data.photoUrl == null || isValidImageUrl(data.photoUrl)) &&
+      (!('accountType' in data) || data.accountType == null || data.accountType in ['client', 'company']) &&
+      (!('onboardingCompleted' in data) || data.onboardingCompleted is bool) &&
+      (!('activeCompanyId' in data) || data.activeCompanyId == null || isValidId(data.activeCompanyId)) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'updatedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'personalEmail', 'companyEmail', 'phone', 'updatedAt']) &&
+      isValidId(data.uid) &&
+      isValidString(data.email, 3, 120) &&
+      (!('personalEmail' in data) || data.personalEmail == null || isValidString(data.personalEmail, 0, 120)) &&
+      (!('companyEmail' in data) || data.companyEmail == null || isValidString(data.companyEmail, 0, 120)) &&
+      isValidString(data.phone, 4, 40) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll([
+        'companyId', 'companyOwnerId', 'companyName', 'clientUid', 'clientName',
+        'clientEmail', 'clientPhone', 'clientProfession', 'requestedDate', 'reason',
+        'status', 'urgency', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'companyId', 'companyOwnerId', 'companyName', 'clientUid', 'clientName',
+        'clientEmail', 'clientPhone', 'clientProfession', 'clientPhotoUrl', 'serviceId', 'serviceName',
+        'staffId', 'staffName', 'estimatedDurationMinutes', 'priceAmount',
+        'requestedDate', 'requestedTime', 'proposedDate', 'proposedTime', 'reason',
+        'status', 'urgency', 'aiSummary', 'aiConfidence', 'aiReason', 'suggestedReply',
+        'reminder30mEmailSentAt', 'clientReminder30mEnabled', 'clientReminder30mSentAt',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.companyId) &&
+      isValidId(data.companyOwnerId) &&
+      isValidString(data.companyName, 2, 120) &&
+      isValidId(data.clientUid) &&
+      isValidString(data.clientName, 1, 100) &&
+      isValidString(data.clientEmail, 3, 120) &&
+      isValidString(data.clientPhone, 4, 40) &&
+      isValidString(data.clientProfession, 1, 80) &&
+      (!('clientPhotoUrl' in data) || data.clientPhotoUrl == null || isValidImageUrl(data.clientPhotoUrl)) &&
+      (!('serviceId' in data) || data.serviceId == null || isValidString(data.serviceId, 1, 128)) &&
+      (!('serviceName' in data) || data.serviceName == null || isValidString(data.serviceName, 1, 120)) &&
+      (!('staffId' in data) || data.staffId == null || isValidString(data.staffId, 1, 128)) &&
+      (!('staffName' in data) || data.staffName == null || isValidString(data.staffName, 1, 100)) &&
+      (!('estimatedDurationMinutes' in data) || data.estimatedDurationMinutes == null || (data.estimatedDurationMinutes is number && data.estimatedDurationMinutes >= 15 && data.estimatedDurationMinutes <= 240)) &&
+      (!('priceAmount' in data) || data.priceAmount == null || (data.priceAmount is number && data.priceAmount >= 0)) &&
+      isValidString(data.requestedDate, 10, 10) &&
+      (!('requestedTime' in data) || data.requestedTime == null || isValidString(data.requestedTime, 5, 5)) &&
+      (!('proposedDate' in data) || data.proposedDate == null || isValidString(data.proposedDate, 10, 10)) &&
+      (!('proposedTime' in data) || data.proposedTime == null || isValidString(data.proposedTime, 5, 5)) &&
+      isValidString(data.reason, 3, 1000) &&
+      data.status in ['pending', 'proposed', 'confirmed', 'completed', 'cancelled'] &&
+      data.urgency in ['low', 'normal', 'high', 'emergency'] &&
+      (!('aiSummary' in data) || data.aiSummary == null || isValidString(data.aiSummary, 1, 600)) &&
+      (!('aiConfidence' in data) || data.aiConfidence == null || (data.aiConfidence is number && data.aiConfidence >= 0 && data.aiConfidence <= 1)) &&
+      (!('aiReason' in data) || data.aiReason == null || isValidString(data.aiReason, 1, 600)) &&
+      (!('suggestedReply' in data) || data.suggestedReply == null || isValidString(data.suggestedReply, 1, 800)) &&
+      (!('reminder30mEmailSentAt' in data) || data.reminder30mEmailSentAt == null || isValidString(data.reminder30mEmailSentAt, 10, 40)) &&
+      (!('clientReminder30mEnabled' in data) || data.clientReminder30mEnabled is bool) &&
+      (!('clientReminder30mSentAt' in data) || data.clientReminder30mSentAt == null || isValidString(data.clientReminder30mSentAt, 10, 40)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAppointmentEvent(data) {
+      return data.keys().hasAll(['appointmentId', 'actorUid', 'actorRole', 'action', 'detail', 'createdAt']) &&
+      data.keys().hasOnly(['appointmentId', 'actorUid', 'actorRole', 'action', 'detail', 'createdAt']) &&
+      isValidId(data.appointmentId) &&
+      isValidId(data.actorUid) &&
+      data.actorRole in ['client', 'company', 'ai', 'system'] &&
+      isValidString(data.action, 2, 60) &&
+      isValidString(data.detail, 2, 400) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAppointmentMessage(data) {
+      return data.keys().hasAll([
+        'appointmentId', 'senderUid', 'senderName', 'senderRole',
+        'body', 'readByClient', 'readByCompany', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'appointmentId', 'senderUid', 'senderName', 'senderRole', 'senderPhotoUrl',
+        'body', 'readByClient', 'readByCompany', 'createdAt'
+      ]) &&
+      isValidId(data.appointmentId) &&
+      isValidId(data.senderUid) &&
+      isValidString(data.senderName, 1, 100) &&
+      data.senderRole in ['client', 'company', 'ai'] &&
+      (!('senderPhotoUrl' in data) || data.senderPhotoUrl == null || isValidImageUrl(data.senderPhotoUrl)) &&
+      isValidString(data.body, 1, 1000) &&
+      data.readByClient is bool &&
+      data.readByCompany is bool &&
+      data.createdAt is timestamp;
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Admin registry
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Companies directory (public read without private settings, owner/admin write)
+    match /companies/{companyId} {
+      allow list: if true;
+      allow get: if isValidId(companyId);
+      allow create: if isVerifiedUser() &&
+        isValidId(companyId) &&
+        isValidCompany(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(companyId) &&
+        isValidCompany(incoming()) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'sector', 'city', 'locality', 'country', 'address', 'publicPhone', 'contactEmail',
+          'latitude', 'longitude', 'openingDays', 'openingTime', 'closingTime',
+          'averageDuration', 'rating', 'reviewCount', 'logoUrl', 'updatedAt'
+        ]);
+      allow delete: if (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid)) && isValidId(companyId);
+
+      // Master Gate on /services subcollection
+      match /services/{serviceId} {
+        allow list: if isValidId(companyId);
+        allow get: if isValidId(companyId) && isValidId(serviceId);
+        allow create: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(serviceId) &&
+          isValidServiceItem(incoming()) &&
+          incoming().companyId == companyId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/companies/$(companyId)) &&
+          getAfter(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(serviceId) &&
+          isValidServiceItem(incoming()) &&
+          incoming().companyId == existing().companyId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'durationMinutes', 'priceAmount', 'currency', 'active'
+          ]);
+        allow delete: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(serviceId) &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      // Master Gate on /staff subcollection
+      match /staff/{staffId} {
+        allow list: if isValidId(companyId);
+        allow get: if isValidId(companyId) && isValidId(staffId);
+        allow create: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(staffId) &&
+          isValidStaffMember(incoming()) &&
+          incoming().companyId == companyId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/companies/$(companyId)) &&
+          getAfter(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(staffId) &&
+          isValidStaffMember(incoming()) &&
+          incoming().companyId == existing().companyId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'roleTitle', 'specialty', 'active'
+          ]);
+        allow delete: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(staffId) &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      // Master Gate on /slots subcollection (published open time ranges)
+      match /slots/{slotId} {
+        allow list: if isValidId(companyId);
+        allow get: if isValidId(companyId) && isValidId(slotId);
+        allow create: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(slotId) &&
+          isValidTimeSlot(incoming()) &&
+          incoming().companyId == companyId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/companies/$(companyId)) &&
+          getAfter(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(slotId) &&
+          isValidTimeSlot(incoming()) &&
+          incoming().companyId == existing().companyId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'startTime', 'endTime', 'label', 'active'
+          ]);
+        allow delete: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(slotId) &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      // Master Gate on /settings subcollection (owner/admin only)
+      match /settings/{settingId} {
+        allow get: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(settingId) &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin());
+        allow list: if false;
+        allow create: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(settingId) &&
+          isValidCompanySettings(incoming()) &&
+          incoming().companyId == companyId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/companies/$(companyId)) &&
+          getAfter(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(settingId) &&
+          isValidCompanySettings(incoming()) &&
+          incoming().companyId == existing().companyId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().updatedAt == request.time &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'reminder24h', 'reminder2h', 'reminder30m', 'followUpMessage', 'calendarSyncStatus',
+            'aiEnabled', 'aiInstructions', 'bufferMinutes', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(settingId) &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+
+      // Master Gate on /emailTemplates subcollection (owner/admin only)
+      match /emailTemplates/{templateId} {
+        allow list: if isVerifiedUser() &&
+          (resource.data.ownerId == request.auth.uid || isBootstrapAdmin());
+        allow get: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(templateId) &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(templateId) &&
+          isValidEmailTemplate(incoming()) &&
+          incoming().companyId == companyId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/companies/$(companyId)) &&
+          getAfter(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(templateId) &&
+          isValidEmailTemplate(incoming()) &&
+          incoming().companyId == existing().companyId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'eventType', 'subject', 'body', 'active', 'isDefault', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() &&
+          isValidId(companyId) &&
+          isValidId(templateId) &&
+          (get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Split Collection User Profiles (PII Isolation)
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserPublic(incoming()) &&
+        incoming().uid == userId &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserPublic(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'profession', 'city', 'country', 'photoUrl',
+          'accountType', 'onboardingCompleted', 'activeCompanyId', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+
+      match /private/{docId} {
+        allow get: if isVerifiedUser() && isValidId(userId) && isValidId(docId) && request.auth.uid == userId;
+        allow list: if false;
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          request.auth.uid == userId &&
+          isValidUserPrivate(incoming()) &&
+          incoming().uid == userId &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          request.auth.uid == userId &&
+          isValidUserPrivate(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'email', 'personalEmail', 'companyEmail', 'phone', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(docId) && (request.auth.uid == userId || isAdmin());
+      }
+    }
+
+    // Appointments (Strict Relational & Action-Based RBAC; zero get()/exists() in allow list)
+    match /appointments/{appointmentId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(appointmentId) &&
+        (existing().clientUid == request.auth.uid || existing().companyOwnerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser() &&
+        (resource.data.clientUid == request.auth.uid || resource.data.companyOwnerId == request.auth.uid || isBootstrapAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(appointmentId) &&
+        isValidAppointment(incoming()) &&
+        (incoming().clientUid == request.auth.uid || incoming().companyOwnerId == request.auth.uid) &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/companies/$(incoming().companyId)) &&
+        getAfter(/databases/$(database)/documents/companies/$(incoming().companyId)).data.ownerId == incoming().companyOwnerId;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(appointmentId) &&
+        isValidAppointment(incoming()) &&
+        incoming().companyId == existing().companyId &&
+        incoming().companyOwnerId == existing().companyOwnerId &&
+        incoming().clientUid == existing().clientUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().status in ['pending', 'proposed', 'confirmed'] &&
+            (
+              (
+                existing().companyOwnerId == request.auth.uid &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'proposedDate', 'proposedTime', 'serviceId', 'serviceName',
+                  'staffId', 'staffName', 'estimatedDurationMinutes', 'priceAmount',
+                  'urgency', 'aiSummary', 'aiConfidence', 'aiReason', 'suggestedReply',
+                  'reminder30mEmailSentAt', 'updatedAt'
+                ])
+              ) ||
+              (
+                existing().clientUid == request.auth.uid &&
+                incoming().status == existing().status &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'clientReminder30mEnabled', 'clientReminder30mSentAt', 'clientPhotoUrl', 'updatedAt'
+                ])
+              ) ||
+              (
+                existing().clientUid == request.auth.uid &&
+                existing().status == 'proposed' &&
+                incoming().status == 'confirmed' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              ) ||
+              (
+                existing().clientUid == request.auth.uid &&
+                incoming().status == 'cancelled' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if (isAdmin() || (isVerifiedUser() && (existing().clientUid == request.auth.uid || existing().companyOwnerId == request.auth.uid))) && isValidId(appointmentId);
+
+      // Master Gate on /events audit trail subcollection (append-only)
+      match /events/{eventId} {
+        allow get, list: if isVerifiedUser() &&
+          isValidId(appointmentId) &&
+          (
+            get(/databases/$(database)/documents/appointments/$(appointmentId)).data.clientUid == request.auth.uid ||
+            get(/databases/$(database)/documents/appointments/$(appointmentId)).data.companyOwnerId == request.auth.uid ||
+            isAdmin()
+          );
+        allow create: if isVerifiedUser() &&
+          isValidId(appointmentId) &&
+          isValidId(eventId) &&
+          isValidAppointmentEvent(incoming()) &&
+          incoming().appointmentId == appointmentId &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/appointments/$(appointmentId)) &&
+          (
+            getAfter(/databases/$(database)/documents/appointments/$(appointmentId)).data.clientUid == request.auth.uid ||
+            getAfter(/databases/$(database)/documents/appointments/$(appointmentId)).data.companyOwnerId == request.auth.uid ||
+            isAdmin()
+          );
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(appointmentId) &&
+          isValidId(eventId) &&
+          (
+            get(/databases/$(database)/documents/appointments/$(appointmentId)).data.clientUid == request.auth.uid ||
+            get(/databases/$(database)/documents/appointments/$(appointmentId)).data.companyOwnerId == request.auth.uid ||
+            isAdmin()
+          );
+      }
+
+      // Master Gate on /messages subcollection (append-only body, read flags only updatable)
+      match /messages/{messageId} {
+        allow get, list: if isVerifiedUser() &&
+          isValidId(appointmentId) &&
+          (
+            get(/databases/$(database)/documents/appointments/$(appointmentId)).data.clientUid == request.auth.uid ||
+            get(/databases/$(database)/documents/appointments/$(appointmentId)).data.companyOwnerId == request.auth.uid ||
+            isAdmin()
+          );
+        allow create: if isVerifiedUser() &&
+          isValidId(appointmentId) &&
+          isValidId(messageId) &&
+          isValidAppointmentMessage(incoming()) &&
+          incoming().appointmentId == appointmentId &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/appointments/$(appointmentId)) &&
+          (
+            getAfter(/databases/$(database)/documents/appointments/$(appointmentId)).data.clientUid == request.auth.uid ||
+            getAfter(/databases/$(database)/documents/appointments/$(appointmentId)).data.companyOwnerId == request.auth.uid ||
+            isAdmin()
+          );
+        allow update: if isVerifiedUser() &&
+          isValidId(appointmentId) &&
+          isValidId(messageId) &&
+          isValidAppointmentMessage(incoming()) &&
+          incoming().appointmentId == existing().appointmentId &&
+          incoming().senderUid == existing().senderUid &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            (
+              get(/databases/$(database)/documents/appointments/$(appointmentId)).data.clientUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['readByClient'])
+            ) ||
+            (
+              get(/databases/$(database)/documents/appointments/$(appointmentId)).data.companyOwnerId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['readByCompany'])
+            ) ||
+            isAdmin()
+          );
+        allow delete: if isVerifiedUser() &&
+          isValidId(appointmentId) &&
+          isValidId(messageId) &&
+          (
+            get(/databases/$(database)/documents/appointments/$(appointmentId)).data.clientUid == request.auth.uid ||
+            get(/databases/$(database)/documents/appointments/$(appointmentId)).data.companyOwnerId == request.auth.uid ||
+            isAdmin()
+          );
+      }
+    }
+  }
+}

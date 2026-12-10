@@ -1,0 +1,361 @@
+{
+  "entities": {
+    "Company": {
+      "title": "Company",
+      "description": "Public directory profile of an establishment on RDV Pro.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sector": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "locality": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "address": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "publicPhone": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "contactEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "openingDays": { "type": "array" },
+        "openingTime": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "closingTime": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "averageDuration": { "type": "number" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "logoUrl": { "type": "string", "maxLength": 70000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "sector",
+        "city",
+        "address",
+        "publicPhone",
+        "contactEmail",
+        "latitude",
+        "longitude",
+        "openingDays",
+        "openingTime",
+        "closingTime",
+        "averageDuration",
+        "rating",
+        "reviewCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Service offered by an establishment with estimated duration and price.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "durationMinutes": { "type": "number" },
+        "priceAmount": { "type": "number" },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 6 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId",
+        "ownerId",
+        "title",
+        "category",
+        "durationMinutes",
+        "priceAmount",
+        "currency",
+        "active",
+        "createdAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Practitioner or specialist attached to an establishment.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "roleTitle": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "specialty": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId",
+        "ownerId",
+        "displayName",
+        "roleTitle",
+        "specialty",
+        "active",
+        "createdAt"
+      ]
+    },
+    "TimeSlot": {
+      "title": "TimeSlot",
+      "description": "Open booking time range configured by an establishment for a specific date.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "startTime": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "endTime": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId",
+        "ownerId",
+        "date",
+        "startTime",
+        "endTime",
+        "label",
+        "active",
+        "createdAt"
+      ]
+    },
+    "CompanySettings": {
+      "title": "CompanySettings",
+      "description": "Operational reminders, AI secretary instructions, and calendar sync settings.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reminder24h": { "type": "boolean" },
+        "reminder2h": { "type": "boolean" },
+        "reminder30m": { "type": "boolean" },
+        "followUpMessage": { "type": "boolean" },
+        "calendarSyncStatus": { "type": "string", "enum": ["not_connected", "connected", "error"] },
+        "aiEnabled": { "type": "boolean" },
+        "aiInstructions": { "type": "string", "maxLength": 1200 },
+        "bufferMinutes": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId",
+        "ownerId",
+        "reminder24h",
+        "reminder2h",
+        "followUpMessage",
+        "calendarSyncStatus",
+        "aiEnabled",
+        "bufferMinutes",
+        "updatedAt"
+      ]
+    },
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Public profile metadata for a user without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "profession": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 70000 },
+        "accountType": { "type": "string", "enum": ["client", "company"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "activeCompanyId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "profession", "city", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Isolated PII document for user emails and phone.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "personalEmail": { "type": "string", "maxLength": 120 },
+        "companyEmail": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Appointment request and lifecycle record between a client and an establishment.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "companyOwnerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "clientUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "clientName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "clientEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "clientPhone": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "clientProfession": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "clientPhotoUrl": { "type": "string", "maxLength": 70000 },
+        "serviceId": { "type": "string", "maxLength": 128 },
+        "serviceName": { "type": "string", "maxLength": 120 },
+        "staffId": { "type": "string", "maxLength": 128 },
+        "staffName": { "type": "string", "maxLength": 100 },
+        "estimatedDurationMinutes": { "type": "number" },
+        "priceAmount": { "type": "number" },
+        "requestedDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "requestedTime": { "type": "string", "maxLength": 5 },
+        "proposedDate": { "type": "string", "maxLength": 10 },
+        "proposedTime": { "type": "string", "maxLength": 5 },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 1000 },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "proposed", "confirmed", "completed", "cancelled"]
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["low", "normal", "high", "emergency"]
+        },
+        "aiSummary": { "type": "string", "maxLength": 600 },
+        "aiConfidence": { "type": "number" },
+        "aiReason": { "type": "string", "maxLength": 600 },
+        "suggestedReply": { "type": "string", "maxLength": 800 },
+        "reminder30mEmailSentAt": { "type": "string", "maxLength": 40 },
+        "clientReminder30mEnabled": { "type": "boolean" },
+        "clientReminder30mSentAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId",
+        "companyOwnerId",
+        "companyName",
+        "clientUid",
+        "clientName",
+        "clientEmail",
+        "clientPhone",
+        "clientProfession",
+        "requestedDate",
+        "reason",
+        "status",
+        "urgency",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppointmentEvent": {
+      "title": "AppointmentEvent",
+      "description": "Audit trail event for Information System traceability on an appointment.",
+      "type": "object",
+      "properties": {
+        "appointmentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorRole": { "type": "string", "enum": ["client", "company", "ai", "system"] },
+        "action": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "detail": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appointmentId", "actorUid", "actorRole", "action", "detail", "createdAt"]
+    },
+    "AppointmentMessage": {
+      "title": "AppointmentMessage",
+      "description": "Direct message thread item tied to a specific appointment.",
+      "type": "object",
+      "properties": {
+        "appointmentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "senderRole": { "type": "string", "enum": ["client", "company", "ai"] },
+        "senderPhotoUrl": { "type": "string", "maxLength": 70000 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "readByClient": { "type": "boolean" },
+        "readByCompany": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "appointmentId",
+        "senderUid",
+        "senderName",
+        "senderRole",
+        "body",
+        "readByClient",
+        "readByCompany",
+        "createdAt"
+      ]
+    },
+    "EmailTemplate": {
+      "title": "EmailTemplate",
+      "description": "Custom email notification template configured by a company for appointment confirmations, reminders, and cancellations.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "eventType": { "type": "string", "enum": ["confirmation", "reminder", "cancellation"] },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "active": { "type": "boolean" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyId",
+        "ownerId",
+        "name",
+        "eventType",
+        "subject",
+        "body",
+        "active",
+        "isDefault",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Public establishment directory records."
+    },
+    "/companies/{companyId}/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Service catalog belonging to a company."
+    },
+    "/companies/{companyId}/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Practitioners and specialists belonging to a company."
+    },
+    "/companies/{companyId}/slots/{slotId}": {
+      "schema": { "$ref": "#/entities/TimeSlot" },
+      "description": "Published open time ranges configured by an establishment."
+    },
+    "/companies/{companyId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CompanySettings" },
+      "description": "Private operational and AI settings for a company."
+    },
+    "/companies/{companyId}/emailTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/EmailTemplate" },
+      "description": "Custom email notification templates for confirmations, reminders, and cancellations."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Public user profile metadata."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private PII contact record isolated to the user."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Appointments between clients and establishments."
+    },
+    "/appointments/{appointmentId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/AppointmentEvent" },
+      "description": "Immutable audit log events for appointment lifecycle traceability."
+    },
+    "/appointments/{appointmentId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AppointmentMessage" },
+      "description": "Real-time messages exchanged between client and establishment for an appointment."
+    }
+  }
+}

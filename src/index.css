@@ -1,0 +1,182 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Roboto Slab", ui-serif, Georgia, serif;
+  --font-sans: "Open Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-background: #f3f7f2;
+  --color-foreground: #181b18;
+  --color-card: #ffffff;
+  --color-card-foreground: #181b18;
+  --color-muted: #e8f0e4;
+  --color-muted-foreground: #5f6c60;
+  --color-border: #e1eae0;
+
+  --color-primary: #a3eb58;
+  --color-primary-foreground: #181b18;
+  --color-secondary: #1c1f1d;
+  --color-secondary-foreground: #ffffff;
+  --color-accent: #2f6f1d;
+  --color-destructive: #dc2626;
+}
+
+@layer base {
+  :root {
+    --icon-accent: #2f6f1d;
+  }
+
+  html.dark {
+    --color-background: #0f1410;
+    --color-foreground: #eef5ec;
+    --color-card: #161d17;
+    --color-card-foreground: #eef5ec;
+    --color-muted: #212b22;
+    --color-muted-foreground: #9fb09e;
+    --color-border: #2a372b;
+    --color-secondary: #1c241d;
+    --color-secondary-foreground: #eef5ec;
+    --color-accent: #a3eb58;
+    --icon-accent: #a3eb58;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  h1, h2, h3, h4, .display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Dark-theme contrast overrides for hardcoded light-surface utility classes */
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: #161d17 !important;
+}
+
+html.dark .bg-\[\#f3f7f2\] {
+  background-color: #0f1410 !important;
+}
+
+html.dark .bg-\[\#f8faf7\],
+html.dark .bg-\[\#f8faf7\]\/70,
+html.dark .bg-\[\#f8faf7\]\/90 {
+  background-color: #1b241c !important;
+}
+
+html.dark .bg-\[\#edf9df\],
+html.dark .bg-\[\#edf9df\]\/70,
+html.dark .bg-\[\#dff4c4\] {
+  background-color: rgba(163, 235, 88, 0.16) !important;
+}
+
+html.dark .border-\[\#e1eae0\],
+html.dark .border-\[\#eef3eb\],
+html.dark .border-\[\#dce8d4\],
+html.dark .border-\[\#dce6d8\],
+html.dark .divide-\[\#eef3eb\] > :not(:last-child) {
+  border-color: #2a372b !important;
+}
+
+html.dark .border-\[\#cbe8a6\] {
+  border-color: rgba(163, 235, 88, 0.35) !important;
+}
+
+html.dark .text-\[\#181b18\],
+html.dark .text-\[\#253123\] {
+  color: #eef5ec !important;
+}
+
+/* Preserve dark text on solid lime-mint accent buttons/badges */
+html.dark .bg-\[\#a3eb58\],
+html.dark .bg-\[\#a3eb58\] .text-\[\#181b18\],
+html.dark .bg-\[\#a3eb58\].text-\[\#181b18\],
+html.dark .bg-gradient-to-br.text-\[\#181b18\],
+html.dark .bg-gradient-to-br.text-\[\#181b18\] .text-\[\#181b18\] {
+  color: #181b18 !important;
+}
+
+html.dark .text-\[\#5f6c60\],
+html.dark .text-slate-500,
+html.dark .text-slate-600 {
+  color: #a6b7a5 !important;
+}
+
+html.dark .text-\[\#2f6f1d\] {
+  color: #a3eb58 !important;
+}
+
+html.dark .bg-\[\#a3eb58\] .text-\[\#2f6f1d\],
+html.dark .bg-gradient-to-br .text-\[\#2f6f1d\] {
+  color: #1f4d13 !important;
+}
+
+html.dark .line-icon-badge {
+  background-color: #1b241c;
+  border-color: #2a372b;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color: #eef5ec;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+svg.lucide {
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-icon-badge {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  border: 1px solid #e1eae0;
+  box-shadow: 0 2px 6px rgba(24, 27, 24, 0.05);
+}
+
+.dot-grid {
+  background-image: radial-gradient(rgba(163, 235, 88, 0.25) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: none;
+  }
+}
